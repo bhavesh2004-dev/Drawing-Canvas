@@ -1,0 +1,29 @@
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python Cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# App Output (Saved Drawings)
+outputs/
+*.png
+*.jpg
+*.jpeg
+
+# IDE & Editor files
+.vscode/
+.idea/
+.claude/
+
+# Unused/Out-of-Scope Project Folders
+frontend/
+backend/
+
+# OS Generated Files
+.DS_Store
+Thumbs.db
