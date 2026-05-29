@@ -52,6 +52,7 @@ class DrawingCanvas:
         self._thickness:        int                  = DRAW_THICKNESS
         self._eraser_thickness: int                  = ERASER_THICKNESS
         self._prev_point: tuple[int, int] | None = None  # last fingertip position
+        self._stroke_dirty: bool = False
 
         # Undo/Redo system
         self._history = HistoryManager(max_history=50, min_save_interval=0.5)
@@ -95,6 +96,7 @@ class DrawingCanvas:
         if self._prev_point is None:
             # First contact: draw a filled circle to start cleanly
             cv2.circle(self._canvas, point, self._thickness // 2, self._color, -1)
+            self._stroke_dirty = True
         else:
             # Skip if movement is below the deadzone threshold (anti-jitter)
             dx = point[0] - self._prev_point[0]
@@ -110,6 +112,7 @@ class DrawingCanvas:
                 self._thickness,
                 lineType=cv2.LINE_AA,  # anti-aliased for smoother strokes
             )
+            self._stroke_dirty = True
         self._prev_point = point
 
     def erase(self, point: tuple[int, int], palm_radius: int = None) -> None:
@@ -133,6 +136,7 @@ class DrawingCanvas:
         # Draw eraser circle
         cv2.circle(self._canvas, point, eraser_size, (0, 0, 0), -1)
         self._prev_point = None  # don't connect to a draw stroke
+        self._stroke_dirty = True
 
     def stop_drawing(self) -> None:
         """
@@ -141,8 +145,10 @@ class DrawingCanvas:
         Also saves canvas state for undo functionality.
         """
         self._prev_point = None
-        # Save state for undo (force save on stroke completion)
-        self._history.save_state(self._canvas, force=True)
+        # Save once per completed stroke to avoid expensive per-frame snapshots.
+        if self._stroke_dirty:
+            self._history.save_state(self._canvas, force=True)
+            self._stroke_dirty = False
 
     def clear(self) -> None:
         """Wipe the entire canvas black (erase all strokes)."""
@@ -150,6 +156,7 @@ class DrawingCanvas:
         self._history.save_state(self._canvas, force=True)
         self._canvas[:] = 0
         self._prev_point = None
+        self._stroke_dirty = False
 
     def composite(self, frame: np.ndarray) -> np.ndarray:
         """
@@ -244,6 +251,7 @@ class DrawingCanvas:
         self._height = height
         self._canvas = np.zeros((height, width, 3), dtype=np.uint8)
         self._prev_point = None
+        self._stroke_dirty = False
         # Clear history when canvas is resized
         self._history.clear()
 

@@ -20,9 +20,9 @@ outputs/
 .idea/
 .claude/
 
-# Unused/Out-of-Scope Project Folders
-frontend/
-backend/
+# Frontend dependencies/build output
+frontend/node_modules/
+frontend/dist/
 
 # OS Generated Files
 .DS_Store

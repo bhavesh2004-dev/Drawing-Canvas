@@ -152,7 +152,9 @@ def main():
     # We scale the application to run at 1080p height for high resolution,
     # but we dynamically calculate the width to exactly match the camera's
     # real aspect ratio! This completely stops the horizontal stretching.
-    TARGET_H = 1080
+    # Running gesture pipeline at very high resolutions causes lag on many laptops.
+    # Clamp processing height to 720p for a better latency/quality trade-off.
+    TARGET_H = min(720, actual_h) if actual_h > 0 else 720
     TARGET_W = int(TARGET_H * (actual_w / actual_h)) if actual_h > 0 else int(1080 * 16/9)
 
     # Initialize components
@@ -247,7 +249,7 @@ def main():
 
         # Detect hands
         try:
-            frame, landmarks = detector.find_hands(frame, draw=True)
+            frame, landmarks = detector.find_hands(frame, draw=debug_mode)
         except Exception as e:
             print(f"[Error] Hand detection failed: {e}")
             continue
